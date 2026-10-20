@@ -1,13 +1,14 @@
 #include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 #include "FastIMU.h"
 #include <VL53L0X.h>
-#include "hardware/watchdog.h"
-#include "hardware/structs/watchdog.h"
 
 #include "header.h"
+
+
+#include <SerialBT.h>
+
 #include "led.h"
+#include "calibration_values.h"
 #include "VL53LDK.h"
 #include "motor_encoders.h"
 #include "motor_movement.h"
@@ -18,25 +19,20 @@
 
 
 void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED_BUILTIN, HIGH);
+
+  SerialBT.setName("Pico2W_Serial"); //Remember to change to smth like hotspot before event
+  SerialBT.begin();   
+
   Serial.begin(115200);
   init_LED();
 
   pinMode(Button_Pin_L, INPUT_PULLUP);
   pinMode(Button_Pin_R, INPUT_PULLUP);
 
-  flashLED(LED_0, 500);
-  delay(100);
-  flashLED(LED_1, 500);
-  delay(100);
-  flashLED(LED_0, 500);
-  delay(100);
-  flashLED(LED_1, 500);
-
   Wire.begin();
-  Wire.setClock(400000);
-
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, HIGH);
+  Wire.setTimeout(25, true); 
 
   flashLED(LED_0, 50);
   flashLED(LED_1, 50);
@@ -59,42 +55,37 @@ void setup() {
   flashLED(LED_0, 50);
   flashLED(LED_1, 50);
 
-  //VL53LDK_init();
+  VL53LDK_init();
   Serial.println("VL53LDK Init");
 
   flashLED(LED_0, 50);
   flashLED(LED_1, 50);
 
-  //LOP_ButtonInit(); //This function has to be changed later to actual LOP init for now its just testing
+  digitalWrite(LED_BUILTIN, LOW);
 
   AngleZ = 0;
 }
 
 void loop() {
+/* 
+while(!BOOTSEL){
+  update();
+}
+while(BOOTSEL){}
+while(!BOOTSEL){
+  moveStraightAligned();
+}
+moveMotor(0,0);
+while(BOOTSEL){}
+ */
 
-  if (BOOTSEL) {
-    turnBot(90);
-
-    delay(500);
-
-    turnBot(-90);
-
-    delay(500);
-
-    turnBot(180);
-
-    delay(500);
-    /*
-    moveMotor(100, 100);
-    delay(250);
-    moveMotor(0, 0);
-    */
-  }
-
-  delayWithUpdates(50);
-/*
-  if(!digitalRead(Button_Pin_L) || !digitalRead(Button_Pin_R)){
+  while(!BOOTSEL){
     solveMaze();
   }
-*/
+  while(true){  
+    delay(250);
+    digitalWrite(LED_BUILTIN, HIGH);
+    delay(250);
+  }
+
 }

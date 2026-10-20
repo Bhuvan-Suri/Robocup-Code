@@ -1,19 +1,18 @@
-volatile int pos[4] = {0, 0, 0, 0};
-volatile uint8_t encState[4] = {0, 0, 0, 0};
+volatile int pos[2] = {0, 0};
+volatile uint8_t encState[2] = {0, 0};
 
-#define mot_FR 0
-#define mot_FL 1
-#define mot_BR 2
-#define mot_BL 3
+#define mot_R 0
+#define mot_L 1
+
 
 const int enc1Pins[4] = {
-    enc1_FR,
-    enc1_FL
+    enc1_R,
+    enc1_L
 };
 
 const int enc2Pins[4] = {
-    enc2_FR,
-    enc2_FL
+    enc2_R,
+    enc2_L
 };
 
 void motorISR(uint8_t encoder) {
@@ -47,25 +46,17 @@ void motorISR(uint8_t encoder) {
     encState[encoder] = currentState;
 }
 
-void ISR_FR() {
-    motorISR(mot_FR);
+void ISR_R() {
+    motorISR(mot_R);
 }
 
-void ISR_FL() {
-    motorISR(mot_FL);
-}
-
-void ISR_BR() {
-    motorISR(mot_BR);
-}
-
-void ISR_BL() {
-    motorISR(mot_BL);
+void ISR_L() {
+    motorISR(mot_L);
 }
 
 void initMotorEncoders(){
 
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 2; i++) {
       pinMode(enc1Pins[i], INPUT_PULLUP);
       pinMode(enc2Pins[i], INPUT_PULLUP);
 
@@ -74,9 +65,16 @@ void initMotorEncoders(){
             digitalRead(enc2Pins[i]);
   }
   
-  attachInterrupt(enc1_FR, ISR_FR, CHANGE);
-  attachInterrupt(enc2_FR, ISR_FR, CHANGE);
+  attachInterrupt(enc1_R, ISR_R, CHANGE);
+  attachInterrupt(enc2_R, ISR_R, CHANGE);
 
-  attachInterrupt(enc1_FL, ISR_FL, CHANGE);
-  attachInterrupt(enc2_FL, ISR_FL, CHANGE);
+  attachInterrupt(enc1_L, ISR_L, CHANGE);
+  attachInterrupt(enc2_L, ISR_L, CHANGE);
 }
+
+void resetEncoderPos(){
+    pos[mot_L] = 0;
+    pos[mot_R] = 0;
+}
+
+

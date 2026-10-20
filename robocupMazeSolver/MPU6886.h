@@ -5,8 +5,8 @@ calData calib = { 0 };
 AccelData accelData;
 GyroData gyroData;
 
-volatile float currTime = 0;
-volatile float lastTime = 0;
+volatile unsigned long currTime = 0;
+volatile unsigned long lastTime = 0;
 
 volatile float gyro_dt = 0;
 
@@ -32,7 +32,7 @@ void calcOffsetZ(){
 float getGyroZ(){
   IMU.update();
   IMU.getGyro(&gyroData);
-  gyroZ = gyroOffsetZ - gyroData.gyroZ;
+  gyroZ = gyroData.gyroZ - gyroOffsetZ;
   return gyroZ;
 }
 
@@ -69,4 +69,6 @@ void gyroInit(){
 
   calcOffsetZ();
   currTime = micros();
+
+  lastTime = micros();
 }

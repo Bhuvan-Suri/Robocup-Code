@@ -1,5 +1,5 @@
-#define LEFT_FWD_LEVEL  HIGH
-#define RIGHT_FWD_LEVEL HIGH
+#define LEFT_FWD_LEVEL  LOW
+#define RIGHT_FWD_LEVEL LOW
 
 void motorInit(){
   pinMode(DIR1, OUTPUT);

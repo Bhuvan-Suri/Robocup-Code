@@ -19,16 +19,20 @@
 #define PWM2 17
 
 //Encoder Motor Pins
-#define enc1_FL 14
-#define enc2_FL 15
+#define enc1_L 14
+#define enc2_L 15
 
-#define enc1_FR 6
-#define enc2_FR 7
+#define enc1_R 6
+#define enc2_R 7
 
 //LED
 #define LED_0 0
 #define LED_1 1
 
 //Button
-#define Button_Pin_L 2
-#define Button_Pin_R 3
+#define Button_Pin_L 3
+#define Button_Pin_R 2
+
+//Constants
+
+#define Complete_Turn = 7.85
