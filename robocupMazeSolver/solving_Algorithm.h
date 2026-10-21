@@ -1,5 +1,3 @@
-#pragma once
-
 #define MAX_CHAINED_TURNS 3
 
 // ---------- Stopping / front alignment ----------
@@ -64,7 +62,7 @@ void alignToFrontWall(){
   int dist = 0;
 
   while(millis() - start < FRONT_ALIGN_TIMEOUT_MS){
-    update();
+    update(false);
     dist = min((int)readTof(TOF_FL), (int)readTof(TOF_FR));
     int error = dist - FRONT_CENTER_DIST;   // positive = too far, drive forward
 

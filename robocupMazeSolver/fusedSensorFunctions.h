@@ -15,14 +15,14 @@ int lastErrorMove = 0;
 unsigned long lastTimeMove = 0;
 int lastMoveMode = -1;        // -1 = none, 0 = centered, 1 = left wall, 2 = right wall
 
-void update(){
+void update(bool transmit = true){
   getAngleZ();
 
   unsigned long now = millis();
   bool usbDue = (now - lastUsbLog >= USB_LOG_MS);
   bool btDue  = (bool)SerialBT && (now - lastBtLog >= BT_LOG_MS);
 
-  if (usbDue || btDue) {
+  if ((usbDue || btDue) && transmit) {
     // Build the line once, then send it as a single write.
     // Many small SerialBT.print() calls are slow because each one can become its own packet.
     snprintf(logBuf, sizeof(logBuf),
@@ -59,7 +59,7 @@ void delayWithUpdates(unsigned long _millis){
 }
 
 void turnBot(int degrees){
-  update();
+  update(false);
   AngleZ = 0;
 
   unsigned long lastTime = micros();
@@ -79,7 +79,7 @@ void turnBot(int degrees){
   SerialBT.println(" deg");
 
   while (abs(degrees - AngleZ) >= 2.0) {
-    update();
+    update(false);
     currTime = micros();
     dt = (currTime - lastTime) / 1000000.0;
     if (dt <= 0) continue;
@@ -111,7 +111,7 @@ void resetMovePID(){
 }
 
 void moveStraightAligned(bool leftAligned = false, bool rightAligned = false){
-  update();
+  update(false);
   if (tofFailMask) return;   // this is part of the stupid vl53l0x bandaid fix (if sensors fail bot should stop momentarily)
 
   if (leftAligned && rightAligned) {
@@ -189,7 +189,7 @@ void moveStraightAlignedToDistance(int mmDistance){
       break;
     }
 
-    moveStraightAligned(!getRightWall(), !getLeftWall());
+    moveStraightAligned(true, true);
   }
 
   moveMotor(0, 0);
