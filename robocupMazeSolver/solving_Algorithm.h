@@ -80,8 +80,8 @@ void rotateInPlaceTo(float goal){
 }
 
 // Rotates on the spot until FL and FR read the same, i.e. the bot is parallel to the wall ahead.
-// Once parallel, the bot is pointing exactly along the grid, so the gyro is reset to targetHeading,
-// which wipes out any drift built up since the last front wall.
+// Every measurement also re-references the gyro to the wall: the bot's real heading is
+// targetHeading + (measured angle to the wall), which wipes out any drift built up since the last wall.
 void squareToFrontWall(){
   SerialBT.println("[DO]    Squaring up to front wall");
 
@@ -102,21 +102,27 @@ void squareToFrontWall(){
       return;
     }
 
+    // tan(angle) = difference / spacing. Positive = rotated right of square (FL closer than FR)
+    float angleOff = FRONT_SQUARE_SIGN * atan2f(diff, FRONT_SENSOR_SPACING) * 180.0 / PI;
+
+    // Use the MEASURED angle, not "exactly square". Assuming zero would bake up to the
+    // tolerance (about 2.5 deg at 3mm) straight into the gyro every time it squares up.
+    angleZ = targetHeading + angleOff;
+
     if(fabsf(diff) <= FRONT_SQUARE_TOL){
-      angleZ = targetHeading;
-      SerialBT.println("[SQUARE] Parallel. Gyro re-zeroed to target heading");
+      SerialBT.print("[SQUARE] Parallel (");
+      SerialBT.print(angleOff, 1);
+      SerialBT.println(" deg). Gyro referenced to wall");
       return;
     }
 
-    // tan(angle) = difference / spacing. Positive = rotated right of square (FL closer than FR)
-    float angleOff = FRONT_SQUARE_SIGN * atan2f(diff, FRONT_SENSOR_SPACING) * 180.0 / PI;
     SerialBT.print("[SQUARE] Off by ");
     SerialBT.print(angleOff, 1);
-    SerialBT.println(" deg, rotating");
-    rotateInPlaceTo(angleZ - angleOff);
+    SerialBT.println(" deg, gyro referenced, rotating");
+    rotateInPlaceTo(targetHeading);
   }
 
-  SerialBT.println("[SQUARE] Couldn't get within tolerance, carrying on (gyro NOT re-zeroed)");
+  SerialBT.println("[SQUARE] Didn't get within tolerance, but gyro is still referenced to the wall");
 }
 
 // Drive forward/backward until the closest front sensor reads FRONT_CENTER_DIST.
@@ -185,6 +191,8 @@ void turnAndEnter(int turn){
     right = getRightWall();
     front = getFrontWall();
 
+    if(left || right || front) chained = 0; 
+
     if(!followSideOpen(left, right)){
       logWalls(left, front, right);
       SerialBT.print("[THINK] ");
@@ -235,6 +243,63 @@ void decideAndTurn(bool left, bool front, bool right){
   }
 }
 
+// Drives backwards a set distance, holding targetHeading with the gyro
+void reverseDistance(int mmDistance){
+  resetEncoderPos();
+  unsigned long start = millis();
+
+  while(millis() - start < REVERSE_TIMEOUT_MS){
+    update(false);
+    float mm = -(pos[MOT_L] + pos[MOT_R]) / 2.0f * mmPerTick;
+    if(mm >= mmDistance) break;
+
+    // Turning depends only on (right - left), so the same steering sign works in reverse
+    float steer = constrain(KP_HEAD * (targetHeading - angleZ) - KD_HEAD * gyroZ, -MAX_STEER, MAX_STEER);
+    moveMotor(-REVERSE_SPEED - steer, -REVERSE_SPEED + steer);
+  }
+  moveMotor(0, 0);
+}
+
+// Blue: drive to the tile centre, wait while flashing the LEDs, then carry on as normal
+void handleBlueTile(){
+  SerialBT.println("[TILE] Blue: moving to tile centre");
+  moveStraightAlignedToDistance(TILE_SIZE / 2 + COLOUR_SENSOR_OFFSET);
+  moveMotor(0, 0);
+
+  SerialBT.println("[TILE] Blue: waiting");
+  unsigned long start = millis();
+  unsigned long lastFlash = 0;
+  while(millis() - start < BLUE_WAIT_MS){
+    update();
+    if(millis() - lastFlash >= BLUE_FLASH_MS){
+      lastFlash = millis();
+      alterLedState(LED_0);
+      alterLedState(LED_1);
+    }
+  }
+  if(ledState0) alterLedState(LED_0);   // make sure both end up off
+  if(ledState1) alterLedState(LED_1);
+
+  bool left  = getLeftWall();
+  bool right = getRightWall();
+  bool front = getFrontWall();
+  SerialBT.println("[TILE] Blue: done waiting, deciding where to go");
+  decideAndTurn(left, front, right);   // turns if needed; if it's straight, normal driving takes it out
+}
+
+// Black: back out to the centre of the tile we came from, then turn around
+void handleBlackTile(){
+  moveMotor(0, 0);
+  SerialBT.println("[TILE] Black: backing out to the previous tile centre");
+  int backDistance = TILE_SIZE / 2 - COLOUR_SENSOR_OFFSET;
+  if(backDistance > 0) reverseDistance(backDistance);
+  stopAndSettle();
+
+  SerialBT.println("[TILE] Black: turning around");
+  turnBot(180);
+  stopAndSettle();
+}
+
 void solveMaze(){
   digitalWrite(LED_BUILTIN, LOW);
   SerialBT.println("[INIT] Waiting for button press to choose mode...");
@@ -251,8 +316,25 @@ void solveMaze(){
   bool prevLeft  = getLeftWall();
   bool prevRight = getRightWall();
   bool cruising  = false;   // This is just for debugging otherwise serial output is annoying to parse
+  
+  TileColour lastTile = confirmedColour;
 
   while(!digitalRead(BUTTON_PIN_L) && !digitalRead(BUTTON_PIN_R)){
+    TileColour tile = getTileColour();
+    bool newTile = (tile != lastTile);
+    lastTile = tile;
+
+    if(newTile && (tile == TILE_BLUE || tile == TILE_BLACK)){
+      if(tile == TILE_BLUE) handleBlueTile();
+      else                  handleBlackTile();
+
+      // Re-baseline walls so the new position doesn't look like a wall edge
+      prevLeft  = getLeftWall();
+      prevRight = getRightWall();
+      cruising  = false;
+      continue;
+    }
+
     // Front first: it's the one where a few ms of delay means hitting a wall
     bool front = getFrontWall();
     if(front) moveMotor(0, 0);   // stop immediately, before any other sensor reads or logging
@@ -283,6 +365,7 @@ void solveMaze(){
       prevLeft  = getLeftWall();
       prevRight = getRightWall();
       cruising = false;
+      
 
     }else if(front){
       // Blocked ahead: corner or dead end

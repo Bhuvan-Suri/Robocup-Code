@@ -20,6 +20,139 @@ float headingIntegral = 0;
 unsigned long lastTimeMove = 0;
 int lastMoveMode = -2;        // -2 = fresh start, -1 = gyro only, 0 = both walls, 1 = left wall, 2 = right wall
 
+// ---------- Side-wall heading reference ----------
+// While driving beside a straight wall, the slope of (side distance vs distance travelled)
+// gives the bot's REAL angle to that wall. Comparing it with what the gyro claimed over the
+// same stretch gives the gyro's error, which then gets corrected. This keeps the gyro honest
+// whenever there are walls, so it's still accurate when the bot reaches an open area.
+
+// Least-squares straight line through (x, y) points
+struct LineFit {
+  int n;
+  float sumX, sumY, sumXX, sumXY, sumYY;
+
+  void reset(){ n = 0; sumX = sumY = sumXX = sumXY = sumYY = 0; }
+
+  void add(float x, float y){
+    n++;
+    sumX += x;  sumY += y;
+    sumXX += x * x;  sumXY += x * y;  sumYY += y * y;
+  }
+
+  float slope(){
+    float den = n * sumXX - sumX * sumX;
+    return (den > 0) ? (n * sumXY - sumX * sumY) / den : 0;
+  }
+
+  // Typical distance of the points from the fitted line (mm). Big = not one straight wall.
+  float rmsResidual(){
+    if (n == 0) return 0;
+    float b = slope();
+    float a = (sumY - b * sumX) / n;
+    float sse = sumYY - a * sumY - b * sumXY;
+    return sqrtf(fmaxf(sse, 0.0f) / n);
+  }
+};
+
+LineFit wallFitL;
+LineFit wallFitR;
+int   wallRefMode = -1;                 // -1 = no wall, 0 = both, 1 = left, 2 = right
+float wallRefStartMm = 0;
+float wallRefTarget = 0;
+float wallRefHeadingSum = 0;
+int   wallRefHeadingCount = 0;
+unsigned long wallRefLastStampL = 0;
+unsigned long wallRefLastStampR = 0;
+
+float odometerMm(){
+  return (odoTicks[MOT_L] + odoTicks[MOT_R]) / 2.0f * mmPerTick;
+}
+
+void wallRefReset(int mode){
+  wallRefMode = mode;
+  wallRefStartMm = odometerMm();
+  wallRefTarget = targetHeading;
+  wallRefHeadingSum = 0;
+  wallRefHeadingCount = 0;
+  wallFitL.reset();
+  wallFitR.reset();
+}
+
+// Called every straight-driving loop. Uses any side wall it can see, even during gyro-only moves.
+void trackWallHeading(int distL, int distR){
+  bool refL = distL < ALIGN_TRUST_DIST;
+  bool refR = distR < ALIGN_TRUST_DIST;
+  int mode = (refL && refR) ? 0 : refL ? 1 : refR ? 2 : -1;
+
+  if (mode != wallRefMode || targetHeading != wallRefTarget) wallRefReset(mode);
+  if (mode == -1) return;
+
+  float travelled = odometerMm() - wallRefStartMm;
+  if (travelled < 0) { wallRefReset(mode); return; }
+
+  // Only add a point when the sensor has produced a NEW reading
+  bool added = false;
+  if (refL && tofLastNew[TOF_L] != wallRefLastStampL) {
+    wallRefLastStampL = tofLastNew[TOF_L];
+    wallFitL.add(travelled, distL);
+    added = true;
+  }
+  if (refR && tofLastNew[TOF_R] != wallRefLastStampR) {
+    wallRefLastStampR = tofLastNew[TOF_R];
+    wallFitR.add(travelled, distR);
+    added = true;
+  }
+  if (added) {
+    wallRefHeadingSum += angleZ - targetHeading;
+    wallRefHeadingCount++;
+  }
+
+  if (travelled < WALL_REF_TRAVEL) return;
+
+  // Real angle to the walls. Positive = rotated right (same convention as turns):
+  // the left wall getting further away, or the right wall getting closer, means it's pointing right.
+  bool okL = refL && wallFitL.n >= WALL_REF_MIN_SAMPLES && wallFitL.rmsResidual() <= WALL_REF_MAX_RESIDUAL;
+  bool okR = refR && wallFitR.n >= WALL_REF_MIN_SAMPLES && wallFitR.rmsResidual() <= WALL_REF_MAX_RESIDUAL;
+  float angleL =  atanf(wallFitL.slope()) * 180.0 / PI;
+  float angleR = -atanf(wallFitR.slope()) * 180.0 / PI;
+
+  float realAngle;
+  if (okL && okR) {
+    if (fabsf(angleL - angleR) > WALL_REF_MAX_DISAGREE) {
+      SerialBT.println("[WALLREF] Left and right walls disagree, skipped");
+      wallRefReset(mode);
+      return;
+    }
+    realAngle = (angleL + angleR) / 2.0;
+  } else if (okL) {
+    realAngle = angleL;
+  } else if (okR) {
+    realAngle = angleR;
+  } else {
+    SerialBT.println("[WALLREF] Wall not straight/clean enough, skipped");
+    wallRefReset(mode);
+    return;
+  }
+
+  realAngle *= SIDE_WALL_ANGLE_SIGN;
+  float gyroAngle = wallRefHeadingSum / wallRefHeadingCount;   // what the gyro said over the same stretch
+  float gyroError = gyroAngle - realAngle;
+
+  SerialBT.print("[WALLREF] Real ");
+  SerialBT.print(realAngle, 2);
+  SerialBT.print(" deg, gyro said ");
+  SerialBT.print(gyroAngle, 2);
+  if (fabsf(gyroError) <= WALL_REF_MAX_CORR) {
+    angleZ -= WALL_REF_BLEND * gyroError;
+    SerialBT.print(" -> corrected gyro by ");
+    SerialBT.println(-WALL_REF_BLEND * gyroError, 2);
+  } else {
+    SerialBT.println(" -> error too big, ignored");
+  }
+
+  wallRefReset(mode);
+}
+
 void update(bool transmit = true){
   getAngleZ();
   tofPoll();   // grab any new ToF readings, never waits
@@ -155,7 +288,10 @@ void moveStraightAligned(bool leftAligned = false, bool rightAligned = false){
   if (restart) {
     headingIntegral = 0;
     dt = 0.01;
+    wallRefReset(-1);   // don't join a wall measurement across a stop/turn
   }
+
+  trackWallHeading(distL, distR);
 
   if (mode != lastMoveMode) {
     SerialBT.print("[MOVE] Steering by ");

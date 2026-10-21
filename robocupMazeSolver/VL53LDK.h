@@ -15,6 +15,7 @@ VL53L0X* const tof[TOF_COUNT]      = { &tofFrontRight, &tofFrontLeft, &tofRight,
 const uint8_t  tofXshut[TOF_COUNT] = { VSHUT_FR,       VSHUT_FL,      VSHUT_R,   VSHUT_L  };
 const uint8_t  tofAddr[TOF_COUNT]  = { FR_ADDR,        FL_ADDR,       R_ADDR,    L_ADDR   };
 const char*    tofName[TOF_COUNT]  = { "FR",           "FL",          "R",       "L"      };
+const int      tofOffset[TOF_COUNT] = { TOF_OFFSET_FR, TOF_OFFSET_FL, TOF_OFFSET_R, TOF_OFFSET_L };
 
 uint8_t tofFailMask = 0;
 
@@ -80,9 +81,7 @@ void tofPollOne(uint8_t i) {
   tof[i]->writeReg(VL53L0X::SYSTEM_INTERRUPT_CLEAR, 0x01);
   if (tof[i]->last_status != 0) { tofMarkFailed(i, "NOT ANSWERING"); return; }
 
-  // Per-sensor mounting offsets (same as before)
-  if (i == TOF_L)  mm = mm - 50;
-  if (i == TOF_FR) mm = mm - 50;
+  mm += tofOffset[i];   // per-sensor mounting offsets, set in calibration_values.h
 
   tofCache[i]   = constrain(mm, 0, 8191);
   tofLastNew[i] = millis();

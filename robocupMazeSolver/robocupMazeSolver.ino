@@ -1,6 +1,7 @@
 #include <Wire.h>
 #include "FastIMU.h"
 #include <VL53L0X.h>
+#include <Adafruit_AS7341.h>
 
 #include "header.h"
 
@@ -14,6 +15,7 @@
 #include "motor_movement.h"
 #include "MPU6886.h"
 #include "fusedSensorFunctions.h"
+#include "AS7341.h"
 #include "solving_Algorithm.h"
 
 
@@ -66,17 +68,29 @@ void setup() {
 }
 
 void loop() {
-/*
-while(!BOOTSEL){
-  update();
+// GYRO_SCALE = old GYRO_SCALE * (real degrees turned / 3600)
+ 
+
+/* delayWithUpdates(2000);
+targetHeading = angleZ;
+for(int i = 0; i < 8; i++){
+  turnBot(90);
+  delayWithUpdates(200);
 }
-while(BOOTSEL){}
-while(!BOOTSEL){
-  moveStraightAligned();
-}
-moveMotor(0,0);
-while(BOOTSEL){}
- */
+while(true){ update(); } */
+
+
+
+/*   while(!BOOTSEL){
+    update();
+  }
+  while(BOOTSEL){}
+  while(!BOOTSEL){
+    moveStraightAligned();
+  }
+  moveMotor(0,0);
+  while(BOOTSEL){} */
+
 
   while(!BOOTSEL){
     solveMaze();
@@ -85,7 +99,6 @@ while(BOOTSEL){}
     delay(250);
     digitalWrite(LED_BUILTIN, HIGH);
     delay(250);
-    digitalWrite(LED_BUILTIN, LOW);
   }
 
 }

@@ -1,4 +1,5 @@
 volatile int pos[2] = {0, 0};
+volatile long odoTicks[2] = {0, 0};   // like pos, but never reset: used to measure distance travelled beside a wall
 volatile uint8_t encState[2] = {0, 0};
 
 #define MOT_R 0
@@ -32,6 +33,7 @@ void encoderIsr(uint8_t encoder) {
         case 0b1110:
         case 0b1000:
             pos[encoder]++;
+            odoTicks[encoder]++;
             break;
 
         // Backward
@@ -40,6 +42,7 @@ void encoderIsr(uint8_t encoder) {
         case 0b1101:
         case 0b0100:
             pos[encoder]--;
+            odoTicks[encoder]--;
             break;
     }
 
