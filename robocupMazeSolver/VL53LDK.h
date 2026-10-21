@@ -46,7 +46,7 @@ bool VL53LDK_init() {
 }
 
 uint16_t readTof(uint8_t i) {
-  uint16_t mm = tof[i]->readRangeContinuousMillimeters();
+  int16_t mm = tof[i]->readRangeContinuousMillimeters();
   bool timedOut = tof[i]->timeoutOccurred();   
   uint8_t i2cStatus = tof[i]->last_status;     
   if (timedOut || i2cStatus != 0 || mm == 65535) {
@@ -59,8 +59,12 @@ uint16_t readTof(uint8_t i) {
   }
 
   if(i == TOF_L){
-    mm = mm-70;
+    mm = mm-50;
+  }if(i == TOF_FR){
+    mm = mm-50;
   }
+
+  mm = constrain(mm, 0, 8191);
   return mm;
 }
 

@@ -1,4 +1,9 @@
-#define MAX_CHAINED_TURNS 3 
+#pragma once
+
+#define MAX_CHAINED_TURNS 3
+
+// ---------- Stopping / front alignment ----------
+
 
 bool rightWallFollow = false;
 bool leftWallFollow = false;
@@ -45,6 +50,40 @@ int chooseTurn(bool left, bool front, bool right){
   }
 }
 
+// Kill the motors and let the bot actually come to rest before doing anything else
+void stopAndSettle(){
+  moveMotor(0, 0);
+  delayWithUpdates(SETTLE_MS);
+}
+
+// Drive forward/backward until the closest front sensor reads FRONT_CENTER_DIST.
+// Uses the closer of the two sensors so a slightly angled bot keeps its nearest corner off the wall.
+void alignToFrontWall(){
+  SerialBT.println("[DO]    Aligning distance to front wall before turning");
+  unsigned long start = millis();
+  int dist = 0;
+
+  while(millis() - start < FRONT_ALIGN_TIMEOUT_MS){
+    update();
+    dist = min((int)readTof(TOF_FL), (int)readTof(TOF_FR));
+    int error = dist - FRONT_CENTER_DIST;   // positive = too far, drive forward
+
+    if(abs(error) <= FRONT_ALIGN_TOL) break;
+
+    int speed = constrain(error * FRONT_ALIGN_KP, -FRONT_ALIGN_MAX_SPEED, FRONT_ALIGN_MAX_SPEED);
+    if(abs(speed) < FRONT_ALIGN_MIN_SPEED) speed = (speed > 0) ? FRONT_ALIGN_MIN_SPEED : -FRONT_ALIGN_MIN_SPEED;
+    moveMotor(speed, speed);
+  }
+
+  moveMotor(0, 0);
+  SerialBT.print("[DONE]  Front distance: ");
+  SerialBT.print(dist);
+  SerialBT.println("mm");
+}
+
+// Executes a turn. After a 90 degree turn it only forces a tile forward if the followed
+// side is open (i.e. we're looking back at where we came from). If the followed wall is
+// already there, there's nothing to escape from, so it just carries on.
 void turnAndEnter(int turn){
   turnBot(turn);
 
@@ -53,14 +92,29 @@ void turnAndEnter(int turn){
     return;
   }
 
-  SerialBT.println("[DO]    Forcing 1 tile forward into the new path");
-  moveStraightAlignedToDistance(tileSize);
-
   int chained = 0;
   while(true){
     bool left  = getLeftWall();
     bool right = getRightWall();
     bool front = getFrontWall();
+
+    if(!followSideOpen(left, right)){
+      logWalls(left, front, right);
+      SerialBT.print("[THINK] ");
+      SerialBT.print(followName());
+      SerialBT.println(" wall present after turn, no forced tile needed");
+      return;
+    }
+
+    logWalls(left, front, right);
+    SerialBT.print("[THINK] ");
+    SerialBT.print(followName());
+    SerialBT.println(" side open after turn (came from there), forcing 1 tile forward");
+    moveStraightAlignedToDistance(tileSize);
+
+    left  = getLeftWall();
+    right = getRightWall();
+    front = getFrontWall();
 
     if(!followSideOpen(left, right)){
       logWalls(left, front, right);
@@ -80,15 +134,16 @@ void turnAndEnter(int turn){
     SerialBT.print("[THINK] ");
     SerialBT.print(followName());
     SerialBT.println(" side still open after the tile, turning again");
+    stopAndSettle();
     turnBot(followTurn());
-    SerialBT.println("[DO]    Forcing 1 tile forward");
-    moveStraightAlignedToDistance(tileSize);
     chained++;
+    // loop back: re-checks the followed side straight after this turn too
   }
 }
 
 // Decide at a junction/corner and execute it
 void decideAndTurn(bool left, bool front, bool right){
+  stopAndSettle();
   logWalls(left, front, right);
   int turn = chooseTurn(left, front, right);
 
@@ -104,6 +159,8 @@ void decideAndTurn(bool left, bool front, bool right){
   }
 
   if(turn != 0){
+    // With a wall ahead, set a known distance to it first so the pivot has room
+    if(front) alignToFrontWall();
     turnAndEnter(turn);
   }
 }
@@ -111,7 +168,7 @@ void decideAndTurn(bool left, bool front, bool right){
 void solveMaze(){
   digitalWrite(LED_BUILTIN, LOW);
   SerialBT.println("[INIT] Waiting for button press to choose mode...");
-  while(!startup()){delay(5);}
+  while(!startup()){delayWithUpdates(5);}
 
   SerialBT.println("[INIT] Starting in 1 second. Release the button.");
   delay(1000);
@@ -122,9 +179,12 @@ void solveMaze(){
   bool cruising  = false;   // This is just for debugging otherwise serial output is annoying to parse
 
   while(!digitalRead(Button_Pin_L) && !digitalRead(Button_Pin_R)){
+    // Front first: it's the one where a few ms of delay means hitting a wall
+    bool front = getFrontWall();
+    if(front) moveMotor(0, 0);   // stop immediately, before any slow sensor reads or logging
+
     bool left  = getLeftWall();
     bool right = getRightWall();
-    bool front = getFrontWall();
 
     bool lostLeft  = prevLeft  && !left;
     bool lostRight = prevRight && !right;
@@ -178,7 +238,7 @@ void solveMaze(){
 
       prevLeft  = left;
       prevRight = right;
-    }    
+    }
   }
 
   while(digitalRead(Button_Pin_L) && digitalRead(Button_Pin_R)){}

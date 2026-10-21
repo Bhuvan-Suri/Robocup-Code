@@ -1,8 +1,17 @@
 //Theoritically should be in mm, update during calibration day of robocup
-#define wallThreshold 220
-#define frontWallThreshold 60
-#define tileSize 200
-#define WallOffset 20
+#define wallThreshold 95
+#define frontWallThreshold 50
+#define tileSize 250
+#define WallOffset 25
+
+//Various stuff to align, also theoritically in mm
+#define SETTLE_MS              100   // pause after stopping so momentum dies before a turn
+#define FRONT_CENTER_DIST      50    // closest front ToF reading (mm) when the bot is centred in a tile
+#define FRONT_ALIGN_TOL        10     // mm either side of FRONT_CENTER_DIST counts as "there"
+#define FRONT_ALIGN_KP         1.5
+#define FRONT_ALIGN_MAX_SPEED  50
+#define FRONT_ALIGN_MIN_SPEED  30    // min speed below which aligning prob wont work
+#define FRONT_ALIGN_TIMEOUT_MS 1500
 
 
 //Response is just a little bit too slow could be better (movement speed also maybe increase during robocup)
