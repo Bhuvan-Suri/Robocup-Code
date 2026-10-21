@@ -22,16 +22,16 @@ void setup() {
   digitalWrite(LED_BUILTIN, HIGH);
 
   SerialBT.setName("Pico2W_Serial"); //Remember to change to smth like hotspot before event
-  SerialBT.begin();   
+  SerialBT.begin();
 
   Serial.begin(115200);
-  init_LED();
+  ledInit();
 
-  pinMode(Button_Pin_L, INPUT_PULLUP);
-  pinMode(Button_Pin_R, INPUT_PULLUP);
+  pinMode(BUTTON_PIN_L, INPUT_PULLUP);
+  pinMode(BUTTON_PIN_R, INPUT_PULLUP);
 
   Wire.begin();
-  Wire.setTimeout(25, true); 
+  Wire.setTimeout(25, true);
 
   flashLED(LED_0, 50);
   flashLED(LED_1, 50);
@@ -54,7 +54,7 @@ void setup() {
   flashLED(LED_0, 50);
   flashLED(LED_1, 50);
 
-  VL53LDK_init();
+  tofInit();
   Serial.println("VL53LDK Init");
 
   flashLED(LED_0, 50);
@@ -62,11 +62,11 @@ void setup() {
 
   digitalWrite(LED_BUILTIN, LOW);
 
-  AngleZ = 0;
+  angleZ = 0;
 }
 
 void loop() {
-/* 
+/*
 while(!BOOTSEL){
   update();
 }
@@ -81,10 +81,11 @@ while(BOOTSEL){}
   while(!BOOTSEL){
     solveMaze();
   }
-  while(true){  
+  while(true){
     delay(250);
     digitalWrite(LED_BUILTIN, HIGH);
     delay(250);
+    digitalWrite(LED_BUILTIN, LOW);
   }
 
 }

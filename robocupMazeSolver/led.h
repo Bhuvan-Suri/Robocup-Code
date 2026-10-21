@@ -1,10 +1,7 @@
-bool ledState_LY = false;
-bool ledState_LG = false;
+bool ledState0 = false;
+bool ledState1 = false;
 
-bool ledState_RY = false;
-bool ledState_RG = false;
-
-void init_LED(){
+void ledInit(){
   pinMode(LED_0, OUTPUT);
   pinMode(LED_1, OUTPUT);
 }
@@ -12,12 +9,12 @@ void init_LED(){
 void alterLedState(int led){
   switch (led) {
   case LED_0:
-    digitalWrite(led, !ledState_LY);
-    ledState_LY = !ledState_LY;
+    digitalWrite(led, !ledState0);
+    ledState0 = !ledState0;
     break;
   case LED_1:
-    digitalWrite(led, !ledState_LG);
-    ledState_LG = !ledState_LG;
+    digitalWrite(led, !ledState1);
+    ledState1 = !ledState1;
     break;
   default:
     Serial.println("Incorrect Pin");

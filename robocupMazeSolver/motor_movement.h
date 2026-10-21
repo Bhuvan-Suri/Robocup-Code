@@ -1,6 +1,9 @@
 #define LEFT_FWD_LEVEL  LOW
 #define RIGHT_FWD_LEVEL LOW
 
+// True when the last command was "both motors off". The gyro uses this to know when the bot is still.
+bool motorsIdle = true;
+
 void motorInit(){
   pinMode(DIR1, OUTPUT);
   pinMode(PWM1, OUTPUT);
@@ -18,6 +21,8 @@ void moveMotor(int leftSpeed, int rightSpeed) {
 
   leftSpeed  = constrain(leftSpeed,  -255, 255);
   rightSpeed = constrain(rightSpeed, -255, 255);
+
+  motorsIdle = (leftSpeed == 0 && rightSpeed == 0);
 
   // Left motor = channel 2
   if (leftSpeed >= 0) {
