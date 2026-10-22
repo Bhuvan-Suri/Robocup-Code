@@ -43,7 +43,7 @@ bool tofInit() {
     if (!tof[i]->init()) {
       digitalWrite(tofXshut[i], LOW);
       tofFailMask |= (1 << i);
-      Serial.print("ToF "); Serial.print(tofName[i]); Serial.println(" init FAILED");
+      logOut.print("ToF "); logOut.print(tofName[i]); logOut.println(" init FAILED");
       continue;
     }
     tof[i]->setAddress(tofAddr[i]);
@@ -56,9 +56,9 @@ bool tofInit() {
 
 void tofMarkFailed(uint8_t i, const char* why) {
   if (!(tofFailMask & (1 << i))) {
-    Serial.print("ToF "); Serial.print(tofName[i]);
-    Serial.print(" "); Serial.print(why);
-    Serial.print(" (I2C status "); Serial.print(tof[i]->last_status); Serial.println(")");
+    logOut.print("ToF "); logOut.print(tofName[i]);
+    logOut.print(" "); logOut.print(why);
+    logOut.print(" (I2C status "); logOut.print(tof[i]->last_status); logOut.println(")");
   }
   tofFailMask |= (1 << i);
 }
@@ -104,8 +104,8 @@ bool tofRecoverIfNeeded() {
   if (millis() - lastAttempt < 500) return true;
   lastAttempt = millis();
 
-  Serial.print("Re-initialising ToF sensors, fail mask 0b");
-  Serial.println(tofFailMask, BIN);
+  logOut.print("Re-initialising ToF sensors, fail mask 0b");
+  logOut.println(tofFailMask, BIN);
   tofInit();
   return tofFailMask != 0;
 }

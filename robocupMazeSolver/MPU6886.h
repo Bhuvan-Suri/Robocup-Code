@@ -120,8 +120,8 @@ void gyroInit(){
 
   int err = IMU.init(calib, IMU_ADDRESS);
   if (err != 0) {
-    Serial.print("Error initializing IMU: ");
-    Serial.println(err);
+    logOut.print("Error initializing IMU: ");
+    logOut.println(err);
   }
 
   IMU.setGyroLPF(50);

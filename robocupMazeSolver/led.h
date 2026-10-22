@@ -17,7 +17,7 @@ void alterLedState(int led){
     ledState1 = !ledState1;
     break;
   default:
-    Serial.println("Incorrect Pin");
+    logOut.println("Incorrect Pin");
   }
 }
 

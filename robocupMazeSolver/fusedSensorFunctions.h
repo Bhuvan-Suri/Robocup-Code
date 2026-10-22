@@ -119,7 +119,7 @@ void trackWallHeading(int distL, int distR){
   float realAngle;
   if (okL && okR) {
     if (fabsf(angleL - angleR) > WALL_REF_MAX_DISAGREE) {
-      SerialBT.println("[WALLREF] Left and right walls disagree, skipped");
+      logOut.println("[WALLREF] Left and right walls disagree, skipped");
       wallRefReset(mode);
       return;
     }
@@ -129,7 +129,7 @@ void trackWallHeading(int distL, int distR){
   } else if (okR) {
     realAngle = angleR;
   } else {
-    SerialBT.println("[WALLREF] Wall not straight/clean enough, skipped");
+    logOut.println("[WALLREF] Wall not straight/clean enough, skipped");
     wallRefReset(mode);
     return;
   }
@@ -138,16 +138,16 @@ void trackWallHeading(int distL, int distR){
   float gyroAngle = wallRefHeadingSum / wallRefHeadingCount;   // what the gyro said over the same stretch
   float gyroError = gyroAngle - realAngle;
 
-  SerialBT.print("[WALLREF] Real ");
-  SerialBT.print(realAngle, 2);
-  SerialBT.print(" deg, gyro said ");
-  SerialBT.print(gyroAngle, 2);
+  logOut.print("[WALLREF] Real ");
+  logOut.print(realAngle, 2);
+  logOut.print(" deg, gyro said ");
+  logOut.print(gyroAngle, 2);
   if (fabsf(gyroError) <= WALL_REF_MAX_CORR) {
     angleZ -= WALL_REF_BLEND * gyroError;
-    SerialBT.print(" -> corrected gyro by ");
-    SerialBT.println(-WALL_REF_BLEND * gyroError, 2);
+    logOut.print(" -> corrected gyro by ");
+    logOut.println(-WALL_REF_BLEND * gyroError, 2);
   } else {
-    SerialBT.println(" -> error too big, ignored");
+    logOut.println(" -> error too big, ignored");
   }
 
   wallRefReset(mode);
@@ -176,15 +176,15 @@ void update(bool transmit = true){
 
   if (tofFailMask) {
     if (!tofWasFailing) {
-      SerialBT.print("[TOF] Sensor failure, mask 0x");
-      SerialBT.print(tofFailMask, HEX);
-      SerialBT.println(". Stopping motors and recovering.");
+      logOut.print("[TOF] Sensor failure, mask 0x");
+      logOut.print(tofFailMask, HEX);
+      logOut.println(". Stopping motors and recovering.");
       tofWasFailing = true;
     }
     moveMotor(0, 0);
     tofRecoverIfNeeded();
   } else if (tofWasFailing) {
-    SerialBT.println("[TOF] Sensors recovered");
+    logOut.println("[TOF] Sensors recovered");
     tofWasFailing = false;
   }
 }
@@ -215,10 +215,10 @@ void turnBot(int degrees){
   float dt = 0;
   int pid = 0;
 
-  SerialBT.print("[TURN] Turning ");
-  SerialBT.print(degrees);
-  SerialBT.print(" deg, to heading ");
-  SerialBT.println(goal, 1);
+  logOut.print("[TURN] Turning ");
+  logOut.print(degrees);
+  logOut.print(" deg, to heading ");
+  logOut.println(goal, 1);
 
   while (fabsf(goal - angleZ) >= 2.0) {
     update(false);
@@ -241,11 +241,11 @@ void turnBot(int degrees){
   }
 
   moveMotor(0, 0);
-  SerialBT.print("[TURN] Done, angle ");
-  SerialBT.print(angleZ, 1);
-  SerialBT.print(" (target ");
-  SerialBT.print(goal, 1);
-  SerialBT.println(")");
+  logOut.print("[TURN] Done, angle ");
+  logOut.print(angleZ, 1);
+  logOut.print(" (target ");
+  logOut.print(goal, 1);
+  logOut.println(")");
 }
 
 void resetMovePID(){
@@ -294,8 +294,8 @@ void moveStraightAligned(bool leftAligned = false, bool rightAligned = false){
   trackWallHeading(distL, distR);
 
   if (mode != lastMoveMode) {
-    SerialBT.print("[MOVE] Steering by ");
-    SerialBT.println(mode == 0 ? "both walls" : mode == 1 ? "left wall" : mode == 2 ? "right wall" : "gyro only");
+    logOut.print("[MOVE] Steering by ");
+    logOut.println(mode == 0 ? "both walls" : mode == 1 ? "left wall" : mode == 2 ? "right wall" : "gyro only");
   }
 
   // Inner loop: heading PID. D uses the gyro rate directly, which is far cleaner than differencing ToF readings.
@@ -315,22 +315,22 @@ void moveStraightAlignedToDistance(int mmDistance){
   resetEncoderPos();
   resetMovePID();
 
-  SerialBT.print("[MOVE] Driving ");
-  SerialBT.print(mmDistance);
-  SerialBT.println("mm");
+  logOut.print("[MOVE] Driving ");
+  logOut.print(mmDistance);
+  logOut.println("mm");
 
   while (true) {
     float avgTicks = (pos[MOT_L] + pos[MOT_R]) / 2.0f;
     float mm = avgTicks * mmPerTick;
 
     if (mm >= mmDistance) {
-      SerialBT.println("[MOVE] Distance reached");
+      logOut.println("[MOVE] Distance reached");
       break;
     }
     if (getFrontWall()) {
-      SerialBT.print("[MOVE] Front wall, stopped after ");
-      SerialBT.print(mm, 0);
-      SerialBT.println("mm");
+      logOut.print("[MOVE] Front wall, stopped after ");
+      logOut.print(mm, 0);
+      logOut.println("mm");
       break;
     }
 

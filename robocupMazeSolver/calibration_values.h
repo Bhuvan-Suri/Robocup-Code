@@ -60,7 +60,7 @@
 #define SIDE_WALL_ANGLE_SIGN   1     // if [WALLREF] corrections make the heading worse, change to -1
 
 // Gyro
-#define GYRO_SCALE        0.9868125 // gyro read 95% of the real angle, so 1 / 0.95. Refine with the 40-turn test in the .ino
+#define GYRO_SCALE        0.9868125 // refine with gyroScaleTest() (RUN_MODE 1 in the .ino)
 #define STILL_CONFIRM_MS  40     // motors off + encoders unchanged for this long = robot is still
 #define STILL_MAX_RATE    2.0    // deg/s. Bigger than this while "still" = it's actually being rotated (e.g. picked up)
 #define BIAS_WINDOW_MS    50     // average the gyro over this long while still, then update the bias
@@ -72,32 +72,3 @@
 #define KP_TURN 6.5
 #define KI_TURN 3
 #define KD_TURN 0.45
-
-// ---------- AS7341 floor colour sensor ----------
-#define COLOUR_ATIME           9      // integration time per half-reading = (ATIME+1)*(ASTEP+1)*2.78us
-#define COLOUR_ASTEP           599    //   9 / 599 = ~17ms per half, so ~35-40ms per full reading
-#define COLOUR_GAIN            AS7341_GAIN_8X   // raise if readings are low, lower if white saturates
-#define COLOUR_LED_MA          10     // fill LED current (4-258 mA). Fixed light = consistent readings
-#define COLOUR_READ_TIMEOUT_MS 300    // a reading taking longer than this gets restarted
-#define COLOUR_CONFIRM_READS   2      // extra readings (bot stopped) that must agree before the colour changes
-#define COLOUR_LOG_MS          250    // stream readings over BT this often (0 = off). Use for calibration
-
-// White reference: RAW readings with the sensor over a white tile (copy from the [COLOUR] log)
-#define WHITE_REF_F2     1000
-#define WHITE_REF_F3     1000
-#define WHITE_REF_F7     1000
-#define WHITE_REF_F8     1000
-#define WHITE_REF_CLEAR  1000
-
-// Thresholds on the normalised values (white = brightness 1.0, blueness ~1.0)
-#define BLUE_MIN_BLUENESS     1.5    // blueness at or above this (and bright enough) = blue
-#define BLUE_MIN_BRIGHTNESS   0.15   // stops a near-black reading with a noisy ratio being called blue
-#define BLACK_MAX_BRIGHTNESS  0.2    // brightness at or below this = black. Keep well under 0.5
-#define COLOUR_RATIO_EPS      0.02   // avoids dividing by ~0 on black
-
-// ---------- Blue / black tile handling ----------
-#define COLOUR_SENSOR_OFFSET 60     // mm the colour sensor sits AHEAD of the robot's turning centre (negative if behind). MEASURE THIS
-#define BLUE_WAIT_MS         5000   // add a little margin if the rules say "at least 5 seconds"
-#define BLUE_FLASH_MS        250
-#define REVERSE_SPEED        60
-#define REVERSE_TIMEOUT_MS   3000
