@@ -104,6 +104,6 @@ while(true){ update(); } */
     delay(250);
   } */
 
-  getTileColour()
+  getTileColour();
 
 }
