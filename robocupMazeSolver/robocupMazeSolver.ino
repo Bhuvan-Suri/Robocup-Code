@@ -59,6 +59,9 @@ void setup() {
   tofInit();
   Serial.println("VL53LDK Init");
 
+  colourInit();
+  Serial.println("Colour Sensing Init");
+
   flashLED(LED_0, 50);
   flashLED(LED_1, 50);
 
@@ -92,13 +95,15 @@ while(true){ update(); } */
   while(BOOTSEL){} */
 
 
-  while(!BOOTSEL){
+/*   while(!BOOTSEL){
     solveMaze();
   }
   while(true){
     delay(250);
     digitalWrite(LED_BUILTIN, HIGH);
     delay(250);
-  }
+  } */
+
+  getTileColour()
 
 }
