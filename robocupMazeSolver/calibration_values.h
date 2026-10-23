@@ -1,7 +1,7 @@
 // Theoretically should be in mm, update during calibration day of robocup
 #define WALL_THRESHOLD       160
 #define FRONT_WALL_THRESHOLD 85
-#define TILE_SIZE            350
+#define TILE_SIZE            320
 #define WALL_OFFSET          87
 
 // Per-sensor ToF offsets (mm added to every raw reading).
@@ -31,8 +31,8 @@
 #define FRONT_SQUARE_SIGN      1     // if squaring makes it MORE crooked, change to -1
 #define SQUARE_ANGLE_TOL       0.7   // degrees
 #define SQUARE_KP              4.0
-#define SQUARE_MIN_SPEED       50
-#define SQUARE_MAX_SPEED       70
+#define SQUARE_MIN_SPEED       60
+#define SQUARE_MAX_SPEED       90
 #define SQUARE_TIMEOUT_MS      1000
 
 // Straight driving: the gyro holds the heading, side walls only nudge that heading.

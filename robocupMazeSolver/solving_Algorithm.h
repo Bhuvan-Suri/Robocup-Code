@@ -279,7 +279,7 @@ void solveMaze(){
       right = getRightWall();
       lostLeft  = prevLeft  && !left;
       lostRight = prevRight && !right;
-      lostFollow = leftWallFollow ? lostLeft  : lostight;
+      lostFollow = leftWallFollow ? lostLeft  : lostRight;
       lostOther  = leftWallFollow ? lostRight : lostLeft;
     }
 
