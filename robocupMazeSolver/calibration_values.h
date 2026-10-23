@@ -1,8 +1,8 @@
 // Theoretically should be in mm, update during calibration day of robocup
 #define WALL_THRESHOLD       160
-#define FRONT_WALL_THRESHOLD 100
-#define TILE_SIZE            300
-#define WALL_OFFSET          75
+#define FRONT_WALL_THRESHOLD 85
+#define TILE_SIZE            350
+#define WALL_OFFSET          87
 
 // Per-sensor ToF offsets (mm added to every raw reading).
 // Squaring depends on FL and FR agreeing: hold the bot square to a wall by hand and adjust
@@ -51,7 +51,7 @@
 
 // Side-wall heading reference: re-calibrates the gyro from walls while driving,
 // so the heading is still right when the bot reaches an open area
-#define WALL_REF_TRAVEL        200   // mm of driving beside a wall per measurement
+#define WALL_REF_TRAVEL        100   // mm of driving beside a wall per measurement
 #define WALL_REF_MIN_SAMPLES   8     // new ToF readings needed per side over that stretch
 #define WALL_REF_MAX_RESIDUAL  5.0   // mm. Readings scattered more than this around a straight line = not a clean wall, skip
 #define WALL_REF_MAX_DISAGREE  3.0   // deg. Left and right walls must agree this closely when both are used

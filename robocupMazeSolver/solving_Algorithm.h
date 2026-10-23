@@ -273,6 +273,16 @@ void solveMaze(){
     bool lostFollow = leftWallFollow ? lostLeft  : lostRight;
     bool lostOther  = leftWallFollow ? lostRight : lostLeft;
 
+    if(lostLeft || lostRight){
+      moveStraightAlignedToDistance(10);
+      left  = getLeftWall();
+      right = getRightWall();
+      lostLeft  = prevLeft  && !left;
+      lostRight = prevRight && !right;
+      lostFollow = leftWallFollow ? lostLeft  : lostight;
+      lostOther  = leftWallFollow ? lostRight : lostLeft;
+    }
+
     if(lostFollow){
       // The wall we're following just ended: centre on the opening, then decide
       logWalls(left, front, right);
