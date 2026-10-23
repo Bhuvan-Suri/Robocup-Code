@@ -72,3 +72,7 @@
 #define KP_TURN 6.5
 #define KI_TURN 3
 #define KD_TURN 0.45
+
+// AS7341 Calibration Values for Floor Color Detection
+#define BLACK_CLEAR_THRESHOLD  200   // Clear channel value below which the floor is black
+#define BLUE_RATIO_THRESHOLD   0.1  // Ratio of blue wavelength (480nm) to Clear light for blue tiles

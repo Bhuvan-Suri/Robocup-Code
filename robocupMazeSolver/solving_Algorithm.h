@@ -45,12 +45,6 @@ int chooseTurn(bool left, bool front, bool right){
   }
 }
 
-// Kill the motors and let the bot actually come to rest before doing anything else
-void stopAndSettle(){
-  moveMotor(0, 0);
-  delayWithUpdates(SETTLE_MS);
-}
-
 // Averages a few fresh readings from the front pair (each new ToF reading takes ~33ms)
 void readFrontAvg(float &fl, float &fr){
   float sumL = 0, sumR = 0;
