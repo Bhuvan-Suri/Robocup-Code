@@ -2,6 +2,8 @@
 #include "FastIMU.h"
 #include <VL53L0X.h>
 
+#include <Adafruit_AS7341.h>
+
 #include "header.h"
 
 
