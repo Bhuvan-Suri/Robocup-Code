@@ -323,8 +323,13 @@ void solveMaze(){
       }
       moveStraightAligned(!right, !left);   // (alignLeft, alignRight); both missing = gyro only
 
-      prevLeft  = left;
-      prevRight = right;
+      if(handleFloorTile()){
+        prevLeft  = right;
+        prevRight = right;
+      }else{
+        prevLeft  = left;
+        prevRight = right;
+      }
     }
   }
 

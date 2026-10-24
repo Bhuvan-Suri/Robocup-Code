@@ -19,7 +19,7 @@
 #include "fusedSensorFunctions.h"
 #include "solving_Algorithm.h"
 
-#define RUN_MODE 3
+#define RUN_MODE 0
 
 #define GYRO_TEST_TURNS 8
 #define COLOUR_LOG_INTERVAL_MS 250
@@ -233,6 +233,7 @@ void setup() {
   flashLED(LED_1, 50);
 
   tofInit();
+  as7341Init();
   logOut.println("VL53LDK Init");
 
   flashLED(LED_0, 50);

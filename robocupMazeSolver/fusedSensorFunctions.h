@@ -254,34 +254,48 @@ void turnBot(int degrees){
   logOut.println(")");
 }
 
-bool handleFloorTile() {
-  // Only act when entering a new colour
-  if (floorColour == prevFloorColour) return false;
 
-  switch (floorColour) {
+bool handleFloorTile() {
+  if (!floorTilePending) return false;
+
+  FloorColour tile = pendingFloorTile;
+
+  // Consume the queued event before performing any actions
+  floorTilePending = false;
+  prevFloorColour = tile;
+
+  switch (tile) {
     case COLOUR_WHITE:
-      logOut.println("[TILE] White");
       return false;
 
     case COLOUR_BLUE:
-      stopAndSettle();
+      moveMotor(0, 0);
+      delayWithUpdates(SETTLE_MS);
+
       logOut.println("[TILE] Blue - waiting 5 seconds");
+
       flashLED(LED_0, 50);
       flashLED(LED_1, 50);
+
       delayWithUpdates(5000);
       return false;
 
     case COLOUR_BLACK:
-      stopAndSettle();
+      moveMotor(0, 0);
+      delayWithUpdates(SETTLE_MS);
+
       logOut.println("[TILE] Black - U-turn");
+
       flashLED(LED_0, 50);
       flashLED(LED_1, 50);
+
       turnBot(180);
       return true;
   }
 
   return false;
 }
+
 
 void resetMovePID(){
   headingIntegral = 0;

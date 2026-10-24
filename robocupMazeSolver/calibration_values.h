@@ -51,7 +51,7 @@
 
 // Side-wall heading reference: re-calibrates the gyro from walls while driving,
 // so the heading is still right when the bot reaches an open area
-#define WALL_REF_TRAVEL        100   // mm of driving beside a wall per measurement
+#define WALL_REF_TRAVEL        60   // mm of driving beside a wall per measurement
 #define WALL_REF_MIN_SAMPLES   8     // new ToF readings needed per side over that stretch
 #define WALL_REF_MAX_RESIDUAL  5.0   // mm. Readings scattered more than this around a straight line = not a clean wall, skip
 #define WALL_REF_MAX_DISAGREE  3.0   // deg. Left and right walls must agree this closely when both are used
@@ -74,5 +74,7 @@
 #define KD_TURN 0.45
 
 // AS7341 Calibration Values for Floor Color Detection
-#define BLACK_CLEAR_THRESHOLD  200   // Clear channel value below which the floor is black
-#define BLUE_RATIO_THRESHOLD   0.1  // Ratio of blue wavelength (480nm) to Clear light for blue tiles
+#define BLACK_CLEAR_THRESHOLD  700   // Clear channel value below which the floor is black
+#define BLUE_RATIO_THRESHOLD   0.145  // Ratio of blue wavelength (480nm) to Clear light for blue tiles
+#define BLACK_BLUE_THRESHOLD 80
+#define BLACK_SPECIAL_THRESHOLD 2000
