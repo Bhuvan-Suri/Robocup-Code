@@ -256,7 +256,7 @@ void turnBot(int degrees){
 
 
 bool handleFloorTile() {
-  if (!floorTilePending) return false;
+  return false;
 
   FloorColour tile = pendingFloorTile;
 
@@ -268,7 +268,7 @@ bool handleFloorTile() {
     case COLOUR_WHITE:
       return false;
 
-    case COLOUR_BLUE:
+    case COLOUR_BLUE: {
       moveMotor(0, 0);
       delayWithUpdates(SETTLE_MS);
 
@@ -277,8 +277,35 @@ bool handleFloorTile() {
       flashLED(LED_0, 50);
       flashLED(LED_1, 50);
 
-      delayWithUpdates(5000);
+      unsigned long waitStart = millis();
+
+      while (millis() - waitStart < 5000) {
+        update();
+
+        // Detect black either through a queued event or the current colour.
+        if (
+          (floorTilePending && pendingFloorTile == COLOUR_BLACK) ||
+          floorColour == COLOUR_BLACK
+        ) {
+          floorTilePending = false;
+          prevFloorColour = COLOUR_BLACK;
+
+          logOut.println("[TILE] Black detected during blue wait - U-turn");
+
+          moveMotor(0, 0);
+          delayWithUpdates(SETTLE_MS);
+
+          flashLED(LED_0, 50);
+          flashLED(LED_1, 50);
+
+          turnBot(180);
+          return true;
+        }
+      }
+
+      logOut.println("[TILE] Blue wait complete");
       return false;
+    }
 
     case COLOUR_BLACK:
       moveMotor(0, 0);
